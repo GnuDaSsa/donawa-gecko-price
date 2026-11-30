@@ -16,8 +16,7 @@ import { formatKRW } from "@/lib/format";
 import { buildDetailShare } from "@/lib/share";
 import {
   detailOgImagePath,
-  OG_IMAGE_HEIGHT,
-  OG_IMAGE_WIDTH,
+  detailOgImageSize,
   SITE_NAME,
 } from "@/lib/site";
 import { buildProductJsonLd } from "@/lib/structured-data";
@@ -63,7 +62,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title,
       description,
       url: canonical,
-      images: [{ url: image, width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT, alt: imageAlt }],
+      images: [{ url: image, ...detailOgImageSize(image), alt: imageAlt }],
     },
     twitter: {
       card: "summary_large_image",

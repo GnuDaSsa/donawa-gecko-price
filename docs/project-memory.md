@@ -90,7 +90,7 @@
 - Verification for this sprint is `npm test` (122 tests / 19 files), `npm run lint`, `npx tsc --noEmit`, `npm run build`, plus a `next start` smoke test. The Edge Function changes were only syntax-bundled locally; deploying them and applying the migration is tracked in issue #8.
 
 ## Sharing previews, share button, IndexNow (2026-11-18)
-- 공유 미리보기는 전부 정적 PNG다. 기본 카드는 `public/og/donawa-og.png`(1200x630), 모프·키워드 상세는 `public/og/{morph|trait}/{slug}.png`. 카드에는 이름만 넣고 가격은 굽지 않는다(하루 두 번 바뀌는 값). 목록은 `lib/og-cards.ts`가 들고 있고, 목록에 없는 슬러그는 기본 카드로 떨어진다. 카드 재생성은 `python3 scripts/build-og-cards.py`(sitemap을 읽어 제목에서 한글 이름을 뽑는다) — 새 모프가 생기면 이 스크립트를 다시 돌려 PNG와 `lib/og-cards.ts`를 함께 갱신한다.
+- 공유 미리보기는 정적 이미지다. 기본 이미지는 `public/geckos/gecko-1.jpg`, 모프·키워드 상세는 `public/og/{morph|trait}/{slug}.png`. 카드에는 이름만 넣고 가격은 굽지 않는다(하루 두 번 바뀌는 값). 목록은 `lib/og-cards.ts`가 들고 있고, 목록에 없는 슬러그는 기본 이미지로 떨어진다. 카드 재생성은 `python3 scripts/build-og-cards.py`(sitemap을 읽어 제목에서 한글 이름을 뽑는다) — 새 모프가 생기면 이 스크립트를 다시 돌려 PNG와 `lib/og-cards.ts`를 함께 갱신한다.
 - 상세 페이지 배지 줄의 `이 표 공유`(`components/share-button.tsx`)는 OS 공유 시트 → 클립보드 복사 → 주소 입력칸 순서로 떨어진다. 공유 문구는 `lib/share.ts`가 만든다(`{모프} 최저 {가격}` + 사이트·매물 수).
 - `generateMetadata`가 최저 호가·매물 수를 넣으므로 상세 메타데이터도 매물 조회를 한 번 더 한다. `lib/data/repository.ts`의 React `cache`가 같은 요청 안에서 중복 조회를 막는다.
 - 구조화 데이터는 `lib/structured-data.ts`: 홈은 `WebSite`, 상세는 `Product` + `AggregateOffer`(lowPrice/highPrice/offerCount). 문자열은 `<`를 이스케이프해서 넣는다.

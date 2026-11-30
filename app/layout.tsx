@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 
 import {
+  DEFAULT_OG_IMAGE_ALT,
+  DEFAULT_OG_IMAGE_HEIGHT,
   DEFAULT_OG_IMAGE_PATH,
+  DEFAULT_OG_IMAGE_WIDTH,
   getSiteUrl,
-  OG_IMAGE_HEIGHT,
-  OG_IMAGE_WIDTH,
   SITE_DESCRIPTION,
   SITE_NAME,
   SITE_TITLE,
@@ -20,9 +21,9 @@ const geist = Geist({
 
 const DEFAULT_OG_IMAGE = {
   url: DEFAULT_OG_IMAGE_PATH,
-  width: OG_IMAGE_WIDTH,
-  height: OG_IMAGE_HEIGHT,
-  alt: "도나와 — 크레스티드 게코 모프별 최저 호가 비교",
+  width: DEFAULT_OG_IMAGE_WIDTH,
+  height: DEFAULT_OG_IMAGE_HEIGHT,
+  alt: DEFAULT_OG_IMAGE_ALT,
 };
 
 export const metadata: Metadata = {

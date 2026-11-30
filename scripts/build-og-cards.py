@@ -116,7 +116,7 @@ def main():
         " *",
         " * `scripts/build-og-cards.py`가 sitemap의 모프·키워드 페이지마다",
         " * `public/og/{kind}/{slug}.png`를 만들고 이 목록을 갱신한다.",
-        " * 목록에 없는 슬러그는 사이트 기본 카드(`/og/donawa-og.png`)를 쓴다.",
+        " * 목록에 없는 슬러그는 사이트 기본 이미지(`/geckos/gecko-1.jpg`)를 쓴다.",
         " */",
         "export const MORPH_OG_SLUGS: readonly string[] = [",
         *[f'  "{s}",' for s in morphs],
