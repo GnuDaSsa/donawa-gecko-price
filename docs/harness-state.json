@@ -1,5 +1,5 @@
 {
-  "currentGoal": "이슈 #14의 오래된 매물을 현재 호가 비교에서 제외한다.",
+  "currentGoal": "이슈 #20의 키워드 상세와 검색 결과 첫 응답을 단축한다.",
   "status": "verified",
   "currentContract": "docs/contracts/production-mvp.md",
   "issueVerifications": {
@@ -7,14 +7,19 @@
       "lastCommand": "npm test -- tests/pricing.test.ts, npm test, npm run lint",
       "lastResult": "pass",
       "notes": "가격 비교 테스트 6개와 전체 테스트 147개, 린트 통과. 광고주와 수수료 우선순위를 바꿔도 비교 대상, 최저 호가, 동률 정렬이 유지된다. 광고 집행은 월 방문자와 콘텐츠 신뢰도 검토 이후에 결정한다."
+    },
+    "14": {
+      "lastCommand": "npm test, npm run lint, npm run build -- --webpack, node scripts/check-home-prerender.mjs, 모바일 홈과 상세 화면 검증",
+      "lastResult": "pass",
+      "notes": "운영 트라이컬러의 3,000원 링크와 제보된 키워 원문 두 건에서 410 확인. 14일 경계와 실패한 재확인에 대한 회귀 테스트 포함 147개 통과. 검증용 매물로 홈·모프·키워드·공유 제목의 최저가 65,000원, 중앙값 80,000원, 평균 381,667원과 오래된 링크 제외를 확인했다."
     }
   },
   "blockers": [],
-  "nextStep": "가격 비교 변경을 PR에서 검토한다. 운영 DB의 404·410 정리는 #8, 첫 로딩 수정본의 운영 확인은 #15에서 추적한다.",
-  "lastUpdated": "2026-11-26T03:49:00+09:00",
+  "nextStep": "검토용 PR에서 확인하고 배포 후 신고 경로의 Vercel TTFB를 다시 측정한다.",
+  "lastUpdated": "2026-11-30T21:51:00+09:00",
   "verification": {
-    "lastCommand": "npm test, npm run lint, npm run build -- --webpack, node scripts/check-home-prerender.mjs, 모바일 홈과 상세 화면 검증",
+    "lastCommand": "npm test, npm run lint, npm run build -- --webpack, node scripts/check-home-prerender.mjs, 로컬 HTTP·브라우저 검증",
     "lastResult": "pass",
-    "notes": "운영 트라이컬러의 3,000원 링크와 제보된 키워 원문 두 건에서 410 확인. 14일 경계와 실패한 재확인에 대한 회귀 테스트 포함 147개 통과. 검증용 매물로 홈·모프·키워드·공유 제목의 최저가 65,000원, 중앙값 80,000원, 평균 381,667원과 오래된 링크 제외를 확인했다."
+    "notes": "테스트 150개 통과. 수정 전 운영 TTFB는 상세 3.36초, 검색 4.61초였다. 로컬 검증 데이터로 수정본 두 경로 모두 5회 캐시 HIT, 첫 응답 HTML과 기존 검색 폼·상세 이동을 확인했다. 수정본의 운영 TTFB는 배포 후 확인한다."
   }
 }

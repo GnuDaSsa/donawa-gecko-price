@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 
 import { MarketDetailPage } from "@/components/market-detail-page";
 import { buildTraitSubject, resolveTraitSlug } from "@/lib/data/catalog-traits";
 import { getAvailableComparisonListings } from "@/lib/data/comparisons";
 import {
   getComparableListingsByTraitSlug,
+  getFilterableTraits,
   getHomeMarketSnapshot,
   getMorphById,
   getPlatformComparisonsByTraitSlug,
@@ -22,6 +22,12 @@ import {
 import { buildProductJsonLd } from "@/lib/structured-data";
 
 type Props = { params: Promise<{ slug: string }> };
+
+export const revalidate = 300;
+
+export async function generateStaticParams() {
+  return (await getFilterableTraits()).map(({ slug }) => ({ slug }));
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -74,7 +80,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function TraitPage({ params }: Props) {
-  await connection();
   const { slug } = await params;
   const traitSlug = resolveTraitSlug(slug);
   const trait = await getTraitBySlug(traitSlug);
