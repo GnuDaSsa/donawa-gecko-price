@@ -10,6 +10,7 @@ import {
   getPlatformComparisons,
 } from "@/lib/data/repository";
 import { getAvailableComparisonListings } from "@/lib/data/comparisons";
+import { isQuotablePrice } from "@/lib/asking-price";
 import { formatKRW } from "@/lib/format";
 import { buildDetailShare } from "@/lib/share";
 import {
@@ -32,8 +33,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     getPlatformComparisons(morph.id),
   ]);
   const prices = listings
-    .filter((listing) => listing.platform.isActive && listing.currentPrice !== undefined)
-    .map((listing) => listing.currentPrice as number);
+    .filter((listing) => listing.platform.isActive)
+    .map((listing) => listing.currentPrice)
+    .filter(isQuotablePrice);
   const minPrice = prices.length > 0 ? Math.min(...prices) : undefined;
   const siteCount = getAvailableComparisonListings(comparisons).length;
 
@@ -87,7 +89,7 @@ export default async function MorphPage({ params }: Props) {
 
   const prices = pricePool
     .map((listing) => listing.currentPrice)
-    .filter((price): price is number => price !== undefined);
+    .filter(isQuotablePrice);
   const minPrice = prices.length > 0 ? Math.min(...prices) : undefined;
   const siteCount = getAvailableComparisonListings(comparisons).length;
   const share = buildDetailShare({

@@ -2,7 +2,8 @@ import { ExternalLink, TrendingDown } from "lucide-react";
 
 import { CURRENT_PRICE_WINDOW_DAYS } from "@/lib/data/comparisons";
 import { buildPriceDistribution } from "@/lib/data/price-statistics";
-import { formatCheckedAt, formatKRW } from "@/lib/format";
+import { isQuotablePrice } from "@/lib/asking-price";
+import { formatAskingPrice, formatCheckedAt, formatKRW } from "@/lib/format";
 import type { Listing, Morph, PlatformComparison } from "@/lib/types";
 
 export function ComparisonOverview({
@@ -18,6 +19,8 @@ export function ComparisonOverview({
     listing ? [listing] : [],
   );
   const bestListing = available[0];
+  const bestPriceQuotable =
+    bestListing !== undefined && isQuotablePrice(bestListing.currentPrice);
   const distribution = buildPriceDistribution(
     pricePool.flatMap(({ currentPrice }) =>
       currentPrice === undefined ? [] : [currentPrice],
@@ -36,7 +39,7 @@ export function ComparisonOverview({
         {bestListing ? (
           <>
             <p className="comparison-overview__price">
-              <strong>{formatKRW(bestListing.currentPrice!)}</strong>
+              <strong>{formatAskingPrice(bestListing.currentPrice)}</strong>
             </p>
             <p className="comparison-overview__source">
               <span>{bestListing.platform.name}</span>
@@ -52,7 +55,7 @@ export function ComparisonOverview({
               target="_blank"
               rel="noopener noreferrer"
             >
-              최저가 원문 보기
+              {bestPriceQuotable ? "최저가 원문 보기" : "원문 보기"}
               <ExternalLink size={15} aria-hidden="true" />
             </a>
           </>

@@ -22,7 +22,7 @@ import type {
   NearbyMapReference,
   NearbyMapShop,
 } from "@/components/nearby-shop-map";
-import { formatKRW } from "@/lib/format";
+import { formatAskingPrice } from "@/lib/format";
 import { buildKakaoMapUrl, formatDistanceKm, isValidGeoPoint } from "@/lib/geo";
 import {
   filterKakaoPlaces,
@@ -496,7 +496,7 @@ export function NearbyShopFinder({ shops }: { shops: NearbyShopLocation[] }) {
                             {verified.previewListings.slice(0, 2).map((listing) => (
                               <a href={listing.originalUrl} target="_blank" rel="noreferrer" key={listing.id}>
                                 <span>{listing.title}</span>
-                                <strong>{formatKRW(listing.price)}</strong>
+                                <strong>{formatAskingPrice(listing.price)}</strong>
                               </a>
                             ))}
                           </div>

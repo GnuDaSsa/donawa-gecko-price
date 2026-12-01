@@ -48,7 +48,42 @@ describe("price distribution", () => {
       lowerWhisker: 320_000,
       upperWhisker: 320_000,
       outliers: [],
+      excludedPlaceholderCount: 0,
     });
+  });
+
+  it("leaves 9-filled placeholder asks out of the quartiles, mean, and max", () => {
+    const stats = buildPriceDistribution([
+      130_000,
+      240_000,
+      99_999_999,
+      9_999_999,
+    ])!;
+
+    expect(stats).toMatchObject({
+      count: 2,
+      min: 130_000,
+      median: 185_000,
+      max: 240_000,
+      outliers: [],
+      excludedPlaceholderCount: 2,
+    });
+    expect(stats.mean).toBe(185_000);
+  });
+
+  it("keeps real high asks and short 9 prices in the distribution", () => {
+    const stats = buildPriceDistribution([999_999, 35_000_000])!;
+
+    expect(stats.count).toBe(2);
+    expect(stats.max).toBe(35_000_000);
+    expect(stats.excludedPlaceholderCount).toBe(0);
+  });
+
+  it("drops zero-price asks instead of showing them as the minimum", () => {
+    const stats = buildPriceDistribution([0, 130_000])!;
+
+    expect(stats.count).toBe(1);
+    expect(stats.min).toBe(130_000);
   });
 });
 

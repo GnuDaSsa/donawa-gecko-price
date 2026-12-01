@@ -1898,6 +1898,13 @@ button {
   color: var(--price);
 }
 
+.distribution-excluded {
+  margin: 12px 0 0;
+  color: var(--ink-faint);
+  font-size: 0.65rem;
+  line-height: 1.6;
+}
+
 .price-distribution--empty {
   display: flex;
   align-items: center;

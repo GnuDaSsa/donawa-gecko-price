@@ -5,9 +5,10 @@ import { useState } from "react";
 
 import { ListingCard } from "@/components/listing-card";
 import { TraitBadge } from "@/components/trait-badge";
+import { isQuotablePrice } from "@/lib/asking-price";
 import {
+  formatAskingPrice,
   formatCheckedAt,
-  formatKRW,
   formatListingMeta,
 } from "@/lib/format";
 import type { Morph, PlatformComparison } from "@/lib/types";
@@ -89,10 +90,26 @@ export function MorphListings({
 function PriceView({ comparisons }: { comparisons: PlatformComparison[] }) {
   return (
     <div className="price-table">
-      {comparisons.map(({ platform, listing }, index) =>
-        listing ? (
+      {comparisons.map(({ platform, listing }, index) => {
+        if (!listing) {
+          return (
+            <article className="price-row price-row--empty" key={platform.id}>
+              <div className="price-row__platform">
+                <span className="platform-mark" aria-hidden="true">
+                  {platform.name.slice(0, 1)}
+                </span>
+                {platform.name}
+              </div>
+              <p className="price-row__empty">현재 확인된 매물 없음</p>
+            </article>
+          );
+        }
+
+        const isLowest = index === 0 && isQuotablePrice(listing.currentPrice);
+
+        return (
           <article
-            className={`price-row${index === 0 ? " price-row--best" : ""}`}
+            className={`price-row${isLowest ? " price-row--best" : ""}`}
             key={platform.id}
           >
             <div className="price-row__platform">
@@ -101,11 +118,11 @@ function PriceView({ comparisons }: { comparisons: PlatformComparison[] }) {
               </span>
               <span>
                 {platform.name}
-                {index === 0 && <small>최저가</small>}
+                {isLowest && <small>최저가</small>}
               </span>
             </div>
             <div className="price-row__price">
-              <strong>{formatKRW(listing.currentPrice!)}</strong>
+              <strong>{formatAskingPrice(listing.currentPrice)}</strong>
               <span>{formatListingMeta(listing)}</span>
             </div>
             <div className="price-row__listing">
@@ -131,18 +148,8 @@ function PriceView({ comparisons }: { comparisons: PlatformComparison[] }) {
               <ExternalLink size={16} aria-hidden="true" />
             </a>
           </article>
-        ) : (
-          <article className="price-row price-row--empty" key={platform.id}>
-            <div className="price-row__platform">
-              <span className="platform-mark" aria-hidden="true">
-                {platform.name.slice(0, 1)}
-              </span>
-              {platform.name}
-            </div>
-            <p className="price-row__empty">현재 확인된 매물 없음</p>
-          </article>
-        ),
-      )}
+        );
+      })}
     </div>
   );
 }

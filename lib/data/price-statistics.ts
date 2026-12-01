@@ -1,3 +1,8 @@
+import {
+  isPlaceholderPrice,
+  isQuotablePrice,
+} from "@/lib/asking-price";
+
 export interface PriceDistributionStats {
   count: number;
   min: number;
@@ -9,6 +14,8 @@ export interface PriceDistributionStats {
   lowerWhisker: number;
   upperWhisker: number;
   outliers: number[];
+  /** 9 반복 자리표시 호가로 보고 통계에서 뺀 건수 */
+  excludedPlaceholderCount: number;
 }
 
 function quantile(sorted: number[], percentile: number): number {
@@ -69,13 +76,15 @@ export function buildPricePlotScale(
  * Builds a Tukey boxplot distribution from asking prices.
  * Quartiles use linear interpolation (R-7), and whiskers end at the
  * furthest observed price within 1.5 × IQR rather than at the fence itself.
+ *
+ * 0원 이하와 9 반복 자리표시 호가는 판매자가 부른 가격이 아니므로
+ * 사분위·평균·최고가 어디에도 넣지 않고, 뺀 건수만 따로 돌려준다.
  */
 export function buildPriceDistribution(
   prices: number[],
 ): PriceDistributionStats | undefined {
-  const sorted = prices
-    .filter((price) => Number.isFinite(price) && price >= 0)
-    .sort((a, b) => a - b);
+  const sorted = prices.filter(isQuotablePrice).sort((a, b) => a - b);
+  const excludedPlaceholderCount = prices.filter(isPlaceholderPrice).length;
 
   if (sorted.length === 0) {
     return undefined;
@@ -107,5 +116,6 @@ export function buildPriceDistribution(
     outliers: sorted.filter(
       (price) => price < lowerFence || price > upperFence,
     ),
+    excludedPlaceholderCount,
   };
 }
