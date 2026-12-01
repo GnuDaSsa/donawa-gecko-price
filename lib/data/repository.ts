@@ -2,6 +2,7 @@ import { cache } from "react";
 import { unstable_cache } from "next/cache";
 
 import type { Database, Json } from "@/lib/database.types";
+import { isQuotablePrice } from "@/lib/asking-price";
 import { buildTraitSubject } from "@/lib/data/catalog-traits";
 import { CURRENT_PRICE_WINDOW_DAYS } from "@/lib/data/comparisons";
 import { selectMidMarketHomeImage } from "@/lib/data/home-market";
@@ -369,8 +370,11 @@ async function loadHomeMarketSnapshot(): Promise<HomeMarketSnapshot> {
     const morph = pool.trait
       ? buildTraitSubject(pool.trait, representativeMorph?.representativeImage)
       : pool.morph;
-    const minPrice = candidates.length
-      ? Math.min(...candidates.map(({ currentPrice }) => currentPrice))
+    const minimumPrices = candidates
+      .map(({ currentPrice }) => currentPrice)
+      .filter(isQuotablePrice);
+    const minPrice = minimumPrices.length
+      ? Math.min(...minimumPrices)
       : undefined;
 
     return {
@@ -733,7 +737,8 @@ export const getNearbyShopLocations = cache(async (): Promise<NearbyShopLocation
       verifiedAt: row.verified_at,
       fulfillmentOptions: fulfillmentByPlatform.get(row.platform_id) ?? [],
       activeListingCount: listings.length,
-      minPrice: listings[0]?.current_price,
+      minPrice: listings.find((listing) => isQuotablePrice(listing.current_price))
+        ?.current_price,
       morphCounts: [...morphCountMap.entries()]
         .map(([name, count]) => ({ name, count }))
         .sort((left, right) => right.count - left.count || left.name.localeCompare(right.name, "ko"))

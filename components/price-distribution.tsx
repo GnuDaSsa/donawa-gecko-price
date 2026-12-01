@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 
+import { isPlaceholderPrice } from "@/lib/asking-price";
 import {
   buildPriceDistribution,
   buildPricePlotScale,
@@ -19,6 +20,10 @@ export function PriceDistribution({ listings }: { listings: Listing[] }) {
   );
 
   if (!stats) {
+    const placeholderOnly = listings.some(({ currentPrice }) =>
+      isPlaceholderPrice(currentPrice),
+    );
+
     return (
       <section
         className="price-distribution price-distribution--empty"
@@ -28,7 +33,11 @@ export function PriceDistribution({ listings }: { listings: Listing[] }) {
         <div>
           <h2 id="price-distribution-title">가격 분포</h2>
         </div>
-        <p>분포 계산 대상 없음</p>
+        <p>
+          {placeholderOnly
+            ? "가격 문의로 표시된 매물만 있어 분포를 계산하지 않았습니다"
+            : "분포 계산 대상 없음"}
+        </p>
       </section>
     );
   }
@@ -70,7 +79,12 @@ export function PriceDistribution({ listings }: { listings: Listing[] }) {
         <div className="price-distribution__summary">
           <span>호가 중앙값</span>
           <strong>{roundedKRW(stats.median)}</strong>
-          <small>평균 {roundedKRW(stats.mean)} · 전체 매물 기준</small>
+          <small>
+            평균 {roundedKRW(stats.mean)} ·{" "}
+            {stats.excludedPlaceholderCount > 0
+              ? `가격 문의 ${stats.excludedPlaceholderCount}건 제외`
+              : "전체 매물 기준"}
+          </small>
         </div>
       </div>
 
@@ -150,6 +164,13 @@ export function PriceDistribution({ listings }: { listings: Listing[] }) {
             ))}
           </div>
         </div>
+      )}
+
+      {stats.excludedPlaceholderCount > 0 && (
+        <p className="distribution-excluded">
+          9가 반복된 자리표시 호가 {stats.excludedPlaceholderCount}건은 가격 분포와
+          평균·최고가에서 뺐습니다.
+        </p>
       )}
     </section>
   );

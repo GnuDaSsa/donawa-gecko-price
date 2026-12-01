@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useState } from "react";
 
 import { TraitBadge } from "@/components/trait-badge";
-import { formatCheckedAt, formatKRW, formatListingMeta } from "@/lib/format";
+import { formatCheckedAt, formatListingMeta, formatListingPrice } from "@/lib/format";
 import type { Listing, Morph } from "@/lib/types";
 
 export function ListingCard({ listing, morph }: { listing: Listing; morph: Morph }) {
@@ -38,7 +38,7 @@ export function ListingCard({ listing, morph }: { listing: Listing; morph: Morph
         <span className="listing-card__platform">{listing.platform.name}</span>
       </div>
       <div className="listing-card__body">
-        <p className="listing-card__price">{formatKRW(listing.currentPrice!)}</p>
+        <p className="listing-card__price">{formatListingPrice(listing)}</p>
         <p className="listing-card__meta">
           {morph.nameKo} · {formatListingMeta(listing)}
         </p>

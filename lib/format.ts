@@ -1,7 +1,20 @@
+import {
+  isQuotablePrice,
+  PLACEHOLDER_PRICE_LABEL,
+} from "@/lib/asking-price";
 import type { Listing } from "@/lib/types";
 
 export function formatKRW(value: number): string {
   return `${value.toLocaleString("ko-KR")}원`;
+}
+
+/** 매물 카드에 쓰는 호가. 가격이 없거나 자리표시 호가면 가격 문의로 적는다. */
+export function formatAskingPrice(price: number | undefined): string {
+  return isQuotablePrice(price) ? formatKRW(price) : PLACEHOLDER_PRICE_LABEL;
+}
+
+export function formatListingPrice(listing: Listing): string {
+  return formatAskingPrice(listing.currentPrice);
 }
 
 export function formatListingMeta(listing: Listing): string {

@@ -1,5 +1,5 @@
 {
-  "currentGoal": "이슈 #20의 키워드 상세와 검색 결과 첫 응답을 단축한다.",
+  "currentGoal": "이슈 #24의 자리표시 호가를 가격 통계에서 빼고 매물 카드에는 가격 문의로 표시한다.",
   "status": "verified",
   "currentContract": "docs/contracts/production-mvp.md",
   "issueVerifications": {
@@ -12,14 +12,19 @@
       "lastCommand": "npm test, npm run lint, npm run build -- --webpack, node scripts/check-home-prerender.mjs, 모바일 홈과 상세 화면 검증",
       "lastResult": "pass",
       "notes": "운영 트라이컬러의 3,000원 링크와 제보된 키워 원문 두 건에서 410 확인. 14일 경계와 실패한 재확인에 대한 회귀 테스트 포함 147개 통과. 검증용 매물로 홈·모프·키워드·공유 제목의 최저가 65,000원, 중앙값 80,000원, 평균 381,667원과 오래된 링크 제외를 확인했다."
+    },
+    "24": {
+      "lastCommand": "npx tsc --noEmit, npm test, npm run lint, npm run build, 9 반복 목 호가 렌더 확인",
+      "lastResult": "pass",
+      "notes": "테스트 159개(자리표시·0원 제외 회귀 4개 포함) 통과, 타입 검사·린트·프로덕션 빌드 통과. 목 데이터 한 건을 99,999,999원으로 바꿔 빌드한 /trait/high-expression HTML에서 카드·가격 행이 가격 문의로 바뀌고, 분포 건수·중앙값·평균·최고가와 JSON-LD highPrice가 정상 호가만 쓰는 것을 확인했다."
     }
   },
   "blockers": [],
-  "nextStep": "검토용 PR에서 확인하고 배포 후 신고 경로의 Vercel TTFB를 다시 측정한다.",
-  "lastUpdated": "2026-11-30T21:51:00+09:00",
+  "nextStep": "main 머지와 프로덕션 배포 후 아잔틱·트라이컬러 라이브 수치와 개인정보 노출을 확인한다.",
+  "lastUpdated": "2026-12-02T07:00:00+09:00",
   "verification": {
-    "lastCommand": "npm test, npm run lint, npm run build -- --webpack, node scripts/check-home-prerender.mjs, 로컬 HTTP·브라우저 검증",
+    "lastCommand": "npx tsc --noEmit, npm test, npm run lint, npm run build, 9 반복 목 호가 렌더 확인",
     "lastResult": "pass",
-    "notes": "테스트 150개 통과. 수정 전 운영 TTFB는 상세 3.36초, 검색 4.61초였다. 로컬 검증 데이터로 수정본 두 경로 모두 5회 캐시 HIT, 첫 응답 HTML과 기존 검색 폼·상세 이동을 확인했다. 수정본의 운영 TTFB는 배포 후 확인한다."
+    "notes": "운영 데이터에는 현재 14일 풀에 9 반복 자리표시 호가가 없어 화면 수치 변화는 예상되지 않는다. 규칙은 7자리 이상 9 반복 값에만 적용되고 35,000,000원 같은 실제 초고가 호가와 999,999원은 그대로 둔다."
   }
 }
