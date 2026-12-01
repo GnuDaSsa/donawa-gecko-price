@@ -68,6 +68,7 @@ Turn the mock-backed POC into a Korean-first MVP that compares real, current cre
 같은 공개 매물에 대해서는 제휴 여부, 노출료, 광고 매출이 달라져도 비교 결과가 같아야 한다. 모프별 비교 대상은 판매 중인 고정가 매물이고, 각 활성 플랫폼의 최저 호가를 낮은 가격부터 표시한다. 플랫폼별 최저 호가가 같으면 기존 플랫폼 이름순을 적용한다. 가격 분포는 비교 대상 전체의 호가로 계산한다.
 
 ## Verification Plan
+- 트라이컬러 상세와 릴리화이트 검색은 첫 응답 HTML에서 가격을 보여 주고 5분 주기로 갱신한다. 직접 검색과 `/?q=` 검색은 같은 결과를 보여 주며, 사전에 없는 검색어도 서버에서 처리한다.
 - 홈의 첫 HTML에 가격 카드를 포함하고 5분 주기로 재생성한다. `/?q=` 검색 결과는 기존 URL에서 서버가 렌더링한다. 최초 방문의 브랜드 애니메이션은 헤더 안에서 재생하며 목록과 검색을 즉시 사용할 수 있다.
 - Unit: parser, sanitization, filtering, pricing, freshness, and history transition tests.
 - Integration: connected Supabase migration plus repository, RLS, and history-upsert tests.
