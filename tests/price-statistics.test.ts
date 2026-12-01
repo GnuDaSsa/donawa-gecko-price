@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { buildPriceDistribution } from "@/lib/data/price-statistics";
+import {
+  buildPriceDistribution,
+  buildPricePlotScale,
+} from "@/lib/data/price-statistics";
 
 describe("price distribution", () => {
   it("calculates R-7 quartiles for a known series", () => {
@@ -46,5 +49,40 @@ describe("price distribution", () => {
       upperWhisker: 320_000,
       outliers: [],
     });
+  });
+});
+
+describe("price plot scale", () => {
+  it("fills the canvas with the measured band when nothing overflows", () => {
+    const stats = buildPriceDistribution([10, 20, 20, 30, 40])!;
+    const scale = buildPricePlotScale(stats);
+
+    expect(scale.hasOverflow).toBe(false);
+    expect(scale.axisMax).toBe(40);
+    expect(scale.bandHeight).toBe(100);
+    expect(scale.position(10)).toBe(0);
+    expect(scale.position(40)).toBe(100);
+    expect(scale.position(25)).toBeCloseTo(50);
+  });
+
+  it("stops the measured band at the whisker when a far ask overflows", () => {
+    const stats = buildPriceDistribution([20_000, 50_000, 130_000, 800_000, 10_000_000])!;
+    const scale = buildPricePlotScale(stats);
+
+    expect(stats.upperWhisker).toBe(800_000);
+    expect(scale.hasOverflow).toBe(true);
+    expect(scale.axisMax).toBe(800_000);
+    expect(scale.bandHeight).toBe(84);
+    expect(scale.position(20_000)).toBe(0);
+    expect(scale.position(800_000)).toBe(84);
+    expect(scale.position(10_000_000)).toBe(84);
+  });
+
+  it("keeps a flat distribution on the middle of the band", () => {
+    const stats = buildPriceDistribution([320_000, 320_000, 320_000])!;
+    const scale = buildPricePlotScale(stats);
+
+    expect(scale.hasOverflow).toBe(false);
+    expect(scale.position(320_000)).toBe(50);
   });
 });

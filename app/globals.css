@@ -1804,6 +1804,14 @@ button {
   transform: translate(-50%, 50%);
 }
 
+/* Marks where the axis skips from the upper whisker up to the overflow band. */
+.boxplot__break {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  border-top: 1px dashed var(--line-strong);
+}
+
 .boxplot__ends {
   display: flex;
   flex-direction: column;

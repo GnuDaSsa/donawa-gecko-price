@@ -1,6 +1,9 @@
 import type { CSSProperties } from "react";
 
-import { buildPriceDistribution } from "@/lib/data/price-statistics";
+import {
+  buildPriceDistribution,
+  buildPricePlotScale,
+} from "@/lib/data/price-statistics";
 import { formatKRW } from "@/lib/format";
 import type { Listing } from "@/lib/types";
 
@@ -30,15 +33,14 @@ export function PriceDistribution({ listings }: { listings: Listing[] }) {
     );
   }
 
-  const span = stats.max - stats.min;
-  const position = (value: number) =>
-    span === 0 ? 50 : ((value - stats.min) / span) * 100;
+  const scale = buildPricePlotScale(stats);
+  const position = (value: number) => scale.position(value);
   const q1Position = position(stats.q1);
   const q3Position = position(stats.q3);
   const rawBoxHeight = q3Position - q1Position;
   const boxHeight = Math.max(rawBoxHeight, 7.5);
   const boxBottom = Math.min(
-    100 - boxHeight,
+    scale.bandHeight - boxHeight,
     Math.max(0, q1Position - (boxHeight - rawBoxHeight) / 2),
   );
 
@@ -49,6 +51,11 @@ export function PriceDistribution({ listings }: { listings: Listing[] }) {
     "--box-height": `${boxHeight}%`,
     "--median": `${position(stats.median)}%`,
   } as CSSProperties;
+  const outlierRows = 3;
+  const baseLabel = `${stats.count}건의 가격 분포. 최저 ${roundedKRW(stats.min)}, 25% ${roundedKRW(stats.q1)}, 중앙값 ${roundedKRW(stats.median)}, 75% ${roundedKRW(stats.q3)}, 최고 ${roundedKRW(scale.axisMax)}`;
+  const ariaLabel = scale.hasOverflow
+    ? `${baseLabel}. 축 위쪽은 분포 밖 가격 ${stats.outliers.length}건으로, 가장 높은 호가는 ${roundedKRW(stats.max)}`
+    : baseLabel;
 
   return (
     <section
@@ -71,7 +78,7 @@ export function PriceDistribution({ listings }: { listings: Listing[] }) {
         className="boxplot"
         style={plotStyle}
         role="img"
-        aria-label={`${stats.count}건의 가격 분포. 최저 ${roundedKRW(stats.min)}, 25% ${roundedKRW(stats.q1)}, 중앙값 ${roundedKRW(stats.median)}, 75% ${roundedKRW(stats.q3)}, 최고 ${roundedKRW(stats.max)}`}
+        aria-label={ariaLabel}
       >
         <div className="boxplot__vertical-layout">
           <div className="boxplot__canvas" aria-hidden="true">
@@ -81,17 +88,26 @@ export function PriceDistribution({ listings }: { listings: Listing[] }) {
             <span className="boxplot__cap boxplot__cap--high" />
             <span className="boxplot__box" />
             <span className="boxplot__median" />
-            {stats.outliers.map((price, index) => (
+            {scale.hasOverflow && (
               <span
-                className="boxplot__outlier"
-                key={`${price}-${index}`}
-                style={{
-                  bottom: `${position(price)}%`,
-                  left: `calc(50% + ${((index % 5) - 2) * 13}px)`,
-                }}
-                title={roundedKRW(price)}
+                className="boxplot__break"
+                style={{ bottom: `${scale.bandHeight}%` }}
               />
-            ))}
+            )}
+            {scale.hasOverflow &&
+              stats.outliers.map((price, index) => (
+                <span
+                  className="boxplot__outlier"
+                  key={`${price}-${index}`}
+                  style={{
+                    bottom: `${scale.bandHeight + 4 + (index % outlierRows) * 4}%`,
+                    left: `calc(50% + ${
+                      ((Math.floor(index / outlierRows) % 5) - 2) * 13
+                    }px)`,
+                  }}
+                  title={roundedKRW(price)}
+                />
+              ))}
           </div>
           <div className="boxplot__ends" aria-hidden="true">
             <span><small>최고</small>{roundedKRW(stats.max)}</span>
@@ -119,13 +135,15 @@ export function PriceDistribution({ listings }: { listings: Listing[] }) {
         </div>
         <div>
           <dt>최고</dt>
-          <dd>{roundedKRW(stats.max)}</dd>
+          <dd>{roundedKRW(scale.axisMax)}</dd>
         </div>
       </dl>
 
       {stats.outliers.length > 0 && (
         <div className="distribution-outliers">
-          <strong>분포 밖 가격 {stats.outliers.length}건</strong>
+          <strong>
+            분포 밖 가격 {stats.outliers.length}건 · 최고 {roundedKRW(stats.max)}
+          </strong>
           <div>
             {stats.outliers.map((price, index) => (
               <span key={`${price}-label-${index}`}>{roundedKRW(price)}</span>
