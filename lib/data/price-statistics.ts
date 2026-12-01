@@ -24,6 +24,47 @@ function quantile(sorted: number[], percentile: number): number {
   return sorted[lowerIndex] * (1 - weight) + sorted[upperIndex] * weight;
 }
 
+export interface PricePlotScale {
+  /** Highest price placed on the vertical axis. */
+  axisMax: number;
+  /** Share of the canvas height (0–100) the min–axisMax band fills. */
+  bandHeight: number;
+  /** True when asks above the whisker are drawn in the overflow band. */
+  hasOverflow: boolean;
+  /** Bottom offset (0–100) of a price on the canvas. */
+  position: (price: number) => number;
+}
+
+/**
+ * Lays out the vertical boxplot axis. A few asks far above the whisker would
+ * otherwise flatten the box against the floor, so the measured band stops at
+ * the upper whisker and the rest of those asks sit in a short overflow band
+ * above a break line.
+ */
+export function buildPricePlotScale(
+  stats: PriceDistributionStats,
+  overflowBandHeight = 84,
+): PricePlotScale {
+  const hasOverflow =
+    stats.outliers.length > 0 && stats.max > stats.upperWhisker;
+  const axisMax = hasOverflow ? stats.upperWhisker : stats.max;
+  const bandHeight = hasOverflow ? overflowBandHeight : 100;
+  const span = axisMax - stats.min;
+
+  return {
+    axisMax,
+    bandHeight,
+    hasOverflow,
+    position: (price: number) => {
+      if (span <= 0) {
+        return bandHeight / 2;
+      }
+      const ratio = (price - stats.min) / span;
+      return Math.min(bandHeight, Math.max(0, ratio * bandHeight));
+    },
+  };
+}
+
 /**
  * Builds a Tukey boxplot distribution from asking prices.
  * Quartiles use linear interpolation (R-7), and whiskers end at the
