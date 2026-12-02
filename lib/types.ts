@@ -78,8 +78,16 @@ export interface MorphMarketSummary {
 
 export interface HomeMarketSnapshot {
   morphs: MorphMarketSummary[];
+  /** 최근 14일 안에 판매를 확인한 비교 가능 매물 수. */
   totalListings: number;
+  /** 위 매물이 걸쳐 있는 플랫폼 수. */
   platformCount: number;
+  /** 상태가 활성이고 고정가·가격이 있는 전체 등록 매물 수. */
+  activeListingTotal: number;
+  /** 수집 중인 활성 플랫폼 수. */
+  activePlatformCount: number;
+  /** 모프 + 필터 가능한 키워드 수. */
+  catalogCount: number;
 }
 
 export type ShopLocationType = "STORE" | "SHOWROOM" | "PICKUP_POINT" | "BUSINESS_ADDRESS";

@@ -31,6 +31,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.6,
     },
+    {
+      url: `${origin}/news`,
+      lastModified,
+      changeFrequency: "hourly",
+      priority: 0.8,
+    },
   ];
 
   const [morphs, traits] = await Promise.all([

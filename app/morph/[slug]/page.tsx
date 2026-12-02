@@ -4,6 +4,7 @@ import { connection } from "next/server";
 
 import { MarketDetailPage } from "@/components/market-detail-page";
 import {
+  getActivePricedListingCount,
   getComparableListings,
   getHomeMarketSnapshot,
   getMorphBySlug,
@@ -77,10 +78,11 @@ export default async function MorphPage({ params }: Props) {
 
   if (!morph) notFound();
 
-  const [comparisons, listings, homeSnapshot] = await Promise.all([
+  const [comparisons, listings, homeSnapshot, totalListingCount] = await Promise.all([
     getPlatformComparisons(morph.id),
     getComparableListings(morph.id),
     getHomeMarketSnapshot(),
+    getActivePricedListingCount(morph.id),
   ]);
   const pricePool = listings.filter((listing) => listing.platform.isActive);
   const homeSummary = homeSnapshot.morphs.find(
@@ -122,6 +124,7 @@ export default async function MorphPage({ params }: Props) {
         pricePool={pricePool}
         representativeImageUrl={homeSummary?.representativeListingImageUrl}
         share={share}
+        totalListingCount={totalListingCount}
       />
     </>
   );

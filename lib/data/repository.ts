@@ -6,6 +6,16 @@ import { isQuotablePrice } from "@/lib/asking-price";
 import { buildTraitSubject } from "@/lib/data/catalog-traits";
 import { CURRENT_PRICE_WINDOW_DAYS } from "@/lib/data/comparisons";
 import { selectMidMarketHomeImage } from "@/lib/data/home-market";
+import {
+  buildNewsFeedItems,
+  latestObservationPerListing,
+  NEWS_WINDOW_HOURS,
+  summarizeNewsFeed,
+  type NewsFeedItem,
+  type NewsFeedSummary,
+  type NewsListingSnapshot,
+  type NewsObservation,
+} from "@/lib/data/news-feed";
 import { chunkIds, fetchAllPages } from "@/lib/data/pagination";
 import { listings as mockListings } from "@/lib/data/listings";
 import { morphs as mockMorphs } from "@/lib/data/morphs";
@@ -63,6 +73,36 @@ type MarketListingRow = {
   platform: { id: string; is_active: boolean } | null;
   listing_traits: Array<{ trait: { slug: string } | null }>;
 };
+type NewsListingRow = {
+  id: string;
+  status: string;
+  price_type: string;
+  current_price: number | null;
+  first_seen_at: string;
+  last_seen_at: string;
+  original_title: string;
+  original_url: string;
+  image_url: string | null;
+  platform: { id: string; name: string } | null;
+  morph: { name_ko: string; slug: string } | null;
+};
+type NewsPriceRow = {
+  id: number;
+  listing_id: string;
+  price: number;
+  observed_at: string;
+  listing: NewsListingRow | null;
+};
+type NewsPriorPriceRow = {
+  listing_id: string;
+  price: number;
+  observed_at: string;
+};
+
+export interface NewsFeed extends NewsFeedSummary {
+  items: NewsFeedItem[];
+  windowHours: number;
+}
 
 const fallbackMorphBySlug = new Map(mockMorphs.map((morph) => [morph.slug, morph]));
 
@@ -196,6 +236,217 @@ export function buildPopulationPlatformComparisons(
     });
 }
 
+const NEWS_LISTING_SELECT = `
+  id,
+  status,
+  price_type,
+  current_price,
+  first_seen_at,
+  last_seen_at,
+  original_title,
+  original_url,
+  image_url,
+  platform:platforms!listings_platform_id_fkey(id, name),
+  morph:morphs!listings_morph_id_fkey(name_ko, slug)
+`;
+
+function toNewsSnapshot(row: NewsListingRow): NewsListingSnapshot | undefined {
+  if (row.status !== "ACTIVE" || row.price_type !== "FIXED") return undefined;
+  if (!row.platform) return undefined;
+
+  return {
+    id: row.id,
+    title: row.original_title,
+    url: row.original_url,
+    imageUrl: row.image_url ?? undefined,
+    platformName: row.platform.name,
+    platformId: row.platform.id,
+    morphName: row.morph?.name_ko,
+    morphSlug: row.morph?.slug,
+    currentPrice: row.current_price ?? undefined,
+    firstSeenAt: row.first_seen_at,
+    lastSeenAt: row.last_seen_at,
+  };
+}
+
+async function countActivePricedListings(): Promise<number> {
+  const client = getSupabaseClient();
+  if (!client) {
+    return mockListings.filter(
+      (listing) =>
+        listing.status === "ACTIVE" &&
+        listing.priceType === "FIXED" &&
+        listing.currentPrice !== undefined,
+    ).length;
+  }
+
+  const { count, error } = await client
+    .from("listings")
+    .select("id", { head: true, count: "exact" })
+    .eq("status", "ACTIVE")
+    .eq("price_type", "FIXED")
+    .not("current_price", "is", null);
+
+  if (error) throw new Error(`전체 매물 수를 불러오지 못했습니다: ${error.message}`);
+  return count ?? 0;
+}
+
+async function loadNewsFeed(): Promise<NewsFeed> {
+  const windowStart = new Date(
+    Date.now() - NEWS_WINDOW_HOURS * 3_600_000,
+  ).toISOString();
+  const client = getSupabaseClient();
+
+  if (!client) {
+    return { items: [], ...summarizeNewsFeed([]), windowHours: NEWS_WINDOW_HOURS };
+  }
+
+  const observationCutoff = getObservationCutoff();
+  const [newRows, priceRows] = await Promise.all([
+    fetchAllPages<NewsListingRow>(
+      (from, to) =>
+        client
+          .from("listings")
+          .select(NEWS_LISTING_SELECT)
+          .eq("status", "ACTIVE")
+          .eq("price_type", "FIXED")
+          .gte("first_seen_at", windowStart)
+          .gte("last_seen_at", observationCutoff)
+          .not("current_price", "is", null)
+          .order("first_seen_at", { ascending: false })
+          .order("id", { ascending: true })
+          .range(from, to),
+      "새 매물을 불러오지 못했습니다",
+    ),
+    fetchAllPages<NewsPriceRow>(
+      (from, to) =>
+        client
+          .from("listing_price_history")
+          .select(`
+            id,
+            listing_id,
+            price,
+            observed_at,
+            listing:listings!listing_price_history_listing_id_fkey(${NEWS_LISTING_SELECT})
+          `)
+          .gte("observed_at", windowStart)
+          .order("observed_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(from, to),
+      "가격 이력을 불러오지 못했습니다",
+    ),
+  ]);
+
+  const newListings = newRows
+    .map(toNewsSnapshot)
+    .filter((listing): listing is NewsListingSnapshot => listing !== undefined)
+    .filter((listing) => listing.lastSeenAt >= observationCutoff);
+
+  const priceRowByListing = new Map<string, NewsPriceRow>();
+  for (const row of priceRows) {
+    if (row.listing) priceRowByListing.set(row.listing_id, row);
+  }
+
+  const latestObservations: NewsObservation[] = priceRows
+    .filter((row) => row.listing !== null)
+    .map((row) => ({
+      listingId: row.listing_id,
+      price: row.price,
+      observedAt: row.observed_at,
+    }));
+  const latestByListing = latestObservationPerListing(latestObservations);
+  const changedObservations = [...latestByListing.values()].flatMap((observation) => {
+    const row = priceRowByListing.get(observation.listingId);
+    if (!row?.listing) return [];
+
+    const listing = toNewsSnapshot(row.listing);
+    if (!listing || listing.lastSeenAt < observationCutoff) return [];
+
+    return [{ listing, observedAt: observation.observedAt }];
+  });
+
+  // 48시간 안에 가격이 찍힌 매물의 '직전' 가격을 따로 읽어 변동 여부를 판단한다.
+  // 가격 이력은 값이 바뀔 때만 쌓이므로 매물당 행 수가 적다.
+  const previousPrices = new Map<string, number>();
+  const priorIds = [
+    ...new Set(
+      changedObservations
+        .filter(({ listing }) => listing.firstSeenAt < windowStart)
+        .map(({ listing }) => listing.id),
+    ),
+  ];
+  if (priorIds.length > 0) {
+    const priorPages = await Promise.all(
+      chunkIds(priorIds).map((ids) =>
+        fetchAllPages<NewsPriorPriceRow>(
+          (from, to) =>
+            client
+              .from("listing_price_history")
+              .select("listing_id, price, observed_at")
+              .lt("observed_at", windowStart)
+              .in("listing_id", ids)
+              .order("observed_at", { ascending: false })
+              .order("id", { ascending: false })
+              .range(from, to),
+          "이전 가격 이력을 불러오지 못했습니다",
+        ),
+      ),
+    );
+    for (const row of priorPages.flat()) {
+      if (!previousPrices.has(row.listing_id)) {
+        previousPrices.set(row.listing_id, row.price);
+      }
+    }
+  }
+
+  const items = buildNewsFeedItems({
+    newListings,
+    changedObservations,
+    previousPrices,
+    windowStart,
+  });
+
+  return {
+    items,
+    ...summarizeNewsFeed(items),
+    windowHours: NEWS_WINDOW_HOURS,
+  };
+}
+
+const cachedNewsFeed = unstable_cache(
+  loadNewsFeed,
+  ["news-feed-v1", process.env.NEXT_PUBLIC_SUPABASE_URL ?? "local"],
+  { revalidate: 300 },
+);
+
+export const getNewsFeed = cache(() =>
+  process.env.NEXT_PUBLIC_SUPABASE_URL ? cachedNewsFeed() : loadNewsFeed(),
+);
+
+export const getActivePricedListingCount = cache(async (morphId: string): Promise<number> => {
+  const client = getSupabaseClient();
+  if (!client) {
+    return mockListings.filter(
+      (listing) =>
+        listing.morphId === morphId &&
+        listing.status === "ACTIVE" &&
+        listing.priceType === "FIXED" &&
+        listing.currentPrice !== undefined,
+    ).length;
+  }
+
+  const { count, error } = await client
+    .from("listings")
+    .select("id", { head: true, count: "exact" })
+    .eq("morph_id", morphId)
+    .eq("status", "ACTIVE")
+    .eq("price_type", "FIXED")
+    .not("current_price", "is", null);
+
+  if (error) throw new Error(`모프 전체 매물 수를 불러오지 못했습니다: ${error.message}`);
+  return count ?? 0;
+});
+
 export const getVisibleMorphs = cache(async (): Promise<Morph[]> => {
   const client = getSupabaseClient();
   if (!client) {
@@ -245,9 +496,11 @@ async function loadHomeMarketSnapshot(): Promise<HomeMarketSnapshot> {
   if (!client && process.env.VERCEL_ENV === "production") {
     throw new Error("운영 홈을 생성하려면 공개 Supabase 연결 설정이 필요합니다.");
   }
-  const [morphs, keywordTraits] = await Promise.all([
+  const [morphs, keywordTraits, platforms, activeListingTotal] = await Promise.all([
     getVisibleMorphs(),
     getFilterableTraits(),
+    getAllPlatforms(),
+    countActivePricedListings(),
   ]);
   const keywordTraitSlugs = new Set(keywordTraits.map(({ slug }) => slug));
   const morphIds = new Set(morphs.map(({ id }) => id));
@@ -394,6 +647,9 @@ async function loadHomeMarketSnapshot(): Promise<HomeMarketSnapshot> {
     morphs: summaries,
     totalListings: comparable.length,
     platformCount: platformIds.size,
+    activeListingTotal,
+    activePlatformCount: platforms.filter((platform) => platform.isActive).length,
+    catalogCount: morphs.length + keywordTraits.length,
   };
 }
 

@@ -1,29 +1,6 @@
 import type { NextConfig } from "next";
 
-const listingImageHosts = [
-  "api.feedle.me",
-  "img.kiwow.kr",
-  "contents.sixshop.com",
-  "images.mybreeders.com",
-  "newrunreptile.co.kr",
-  "cafeptthumb-phinf.pstatic.net",
-  "xn--9m1b023b.com",
-  "myage.co.kr",
-  "thebreeders.cafe24.com",
-  "xn--699at5i1sh8pu9yi.com",
-  "thejurassic.co.kr",
-  "thesafari.kr",
-  "www.thebestfarm.kr",
-  "ecimg.cafe24img.com",
-  "thereptile.co.kr",
-  "gjwnddnjs123.cafe24.com",
-  "themonster.co.kr",
-  "thedragon1.cafe24.com",
-  "newrunwild.co.kr",
-  "frienzoo.com",
-  "tarancenter.com",
-  "cdn.imweb.me",
-] as const;
+import { listingImageHosts } from "./lib/image-hosts";
 
 const nextConfig: NextConfig = {
   async headers() {

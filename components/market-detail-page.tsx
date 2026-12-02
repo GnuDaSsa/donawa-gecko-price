@@ -19,12 +19,14 @@ export function MarketDetailPage({
   pricePool,
   representativeImageUrl,
   share,
+  totalListingCount,
 }: {
   subject: Morph;
   comparisons: PlatformComparison[];
   pricePool: Listing[];
   representativeImageUrl?: string;
   share: DetailShare;
+  totalListingCount?: number;
 }) {
   const availableComparisons = getAvailableComparisonListings(comparisons);
 
@@ -62,6 +64,7 @@ export function MarketDetailPage({
           morph={subject}
           comparisons={comparisons}
           pricePool={pricePool}
+          totalListingCount={totalListingCount}
         />
 
         <nav className="comparison-tabs" aria-label="가격비교 상세 메뉴">
