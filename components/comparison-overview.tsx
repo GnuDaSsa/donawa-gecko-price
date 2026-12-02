@@ -10,10 +10,12 @@ export function ComparisonOverview({
   morph,
   comparisons,
   pricePool,
+  totalListingCount,
 }: {
   morph: Morph;
   comparisons: PlatformComparison[];
   pricePool: Listing[];
+  totalListingCount?: number;
 }) {
   const available = comparisons.flatMap(({ listing }) =>
     listing ? [listing] : [],
@@ -76,7 +78,7 @@ export function ComparisonOverview({
             <dd>{available.length}곳</dd>
           </div>
           <div>
-            <dt>현재 매물 풀</dt>
+            <dt>최근 {CURRENT_PRICE_WINDOW_DAYS}일 확인</dt>
             <dd>{pricePool.length}건</dd>
           </div>
           <div>
@@ -89,7 +91,11 @@ export function ComparisonOverview({
           </div>
         </dl>
         <p className="comparison-overview__notice">
-          최근 {CURRENT_PRICE_WINDOW_DAYS}일 내 판매를 확인한 매물의 공개 호가입니다. 거래 조건은 원문에서 확인하세요.
+          최근 {CURRENT_PRICE_WINDOW_DAYS}일 내 판매를 확인한 매물의 공개 호가입니다.{" "}
+          {totalListingCount !== undefined && totalListingCount > pricePool.length
+            ? `전체 활성 등록 ${totalListingCount.toLocaleString("ko-KR")}건 중 ${pricePool.length.toLocaleString("ko-KR")}건입니다. `
+            : ""}
+          거래 조건은 원문에서 확인하세요.
         </p>
       </div>
     </section>

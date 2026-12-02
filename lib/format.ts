@@ -46,3 +46,15 @@ export function formatCheckedAt(listing: Listing): string {
 
   return `${formatted} 확인`;
 }
+
+/** 피드에서 쓰는 짧은 한국시간 표기. 예: `12. 2. 09:00` */
+export function formatObservedAt(iso: string): string {
+  return new Intl.DateTimeFormat("ko-KR", {
+    month: "numeric",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Seoul",
+  }).format(new Date(iso));
+}

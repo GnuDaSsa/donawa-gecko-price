@@ -1,15 +1,22 @@
 import Link from "next/link";
 
 import { HomeFeatureShowcase } from "@/components/home-feature-showcase";
+import { HomeNewsLink } from "@/components/home-news-link";
+import { MarketCoverage } from "@/components/market-coverage";
 import { MorphGrid } from "@/components/morph-grid";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { getHomeMarketSnapshot } from "@/lib/data/repository";
+import { CURRENT_PRICE_WINDOW_DAYS } from "@/lib/data/comparisons";
+import { NEWS_WINDOW_HOURS } from "@/lib/data/news-feed";
+import { getHomeMarketSnapshot, getNewsFeed } from "@/lib/data/repository";
 import { expoEvents, getKoreaDateKey } from "@/lib/expo-events";
 import { buildWebsiteJsonLd } from "@/lib/structured-data";
 
 export async function HomeMarketPage({ query = "" }: { query?: string }) {
-  const snapshot = await getHomeMarketSnapshot();
+  const [snapshot, newsFeed] = await Promise.all([
+    getHomeMarketSnapshot(),
+    getNewsFeed(),
+  ]);
   const normalizedQuery = query.toLocaleLowerCase("ko");
   const availableMorphs = snapshot.morphs.filter(
     ({ listingCount, minPrice }) => listingCount > 0 && minPrice !== undefined,
@@ -35,6 +42,8 @@ export async function HomeMarketPage({ query = "" }: { query?: string }) {
           initialKoreaDate={getKoreaDateKey(new Date())}
         />
 
+        <HomeNewsLink summary={newsFeed} windowHours={NEWS_WINDOW_HOURS} />
+
         <section className="morph-section" id="morph-catalog" aria-labelledby="morph-heading">
           <div className="section-heading">
             <div>
@@ -43,6 +52,16 @@ export async function HomeMarketPage({ query = "" }: { query?: string }) {
               </h2>
             </div>
           </div>
+
+          {!query && (
+            <MarketCoverage
+              windowDays={CURRENT_PRICE_WINDOW_DAYS}
+              poolCount={snapshot.totalListings}
+              totalCount={snapshot.activeListingTotal}
+              platformCount={snapshot.activePlatformCount}
+              catalogCount={snapshot.catalogCount}
+            />
+          )}
 
           {morphs.length > 0 ? (
             <MorphGrid morphs={morphs} />
