@@ -8,7 +8,7 @@ import { getNewsFeed } from "@/lib/data/repository";
 
 export const revalidate = 300;
 
-const TITLE = "새 매물·가격 변동";
+const TITLE = "새 매물과 가격 변동";
 const DESCRIPTION =
   "최근 48시간 동안 도나와가 새로 확인한 크레스티드 게코 매물과 가격이 바뀐 매물을 한 번에 봅니다.";
 
